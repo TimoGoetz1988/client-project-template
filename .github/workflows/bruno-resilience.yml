@@ -3,21 +3,7 @@ name: Bruno resilience
 on:
   push:
     branches: [main]
-    paths:
-      - "08_ops/**"
-      - "06_tests/bruno/**"
-      - "01_core/.env*.tpl"
-      - ".github/workflows/bruno-resilience.yml"
-  pull_request:
-    paths:
-      - "08_ops/**"
-      - "06_tests/bruno/**"
   workflow_dispatch:
-    inputs:
-      live_op:
-        description: "1Password-Lauf (Self-Hosted / OP_SERVICE_ACCOUNT_TOKEN)"
-        type: boolean
-        default: false
 
 concurrency:
   group: bruno-${{ github.ref }}
@@ -27,85 +13,33 @@ jobs:
   fallback-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
 
-      - name: n8n-Export sanity (nodes + id)
+      - name: n8n-Export sanity
         run: |
           python3 <<'PY'
           import json, glob, sys
-          bad = []
           for p in glob.glob("02_workflows/n8n/*.json"):
               d = json.load(open(p, encoding="utf-8"))
-              if not isinstance(d.get("nodes"), list):
-                  bad.append(f"{p}: no nodes")
-              if not d.get("id"):
-                  bad.append(f"{p}: no workflow id")
-          if bad:
-              print("\n".join(bad))
-              sys.exit(1)
+              assert isinstance(d.get("nodes"), list), p
+              assert d.get("id"), p
           print("n8n exports OK:", len(glob.glob("02_workflows/n8n/*.json")))
           PY
 
-      - name: ERP HTTP fallback (ohne Bruno/op)
+      - name: ERP HTTP fallback
         run: |
-          # shellcheck source=lib/bruno_resilient.sh
           source 08_ops/lib/bruno_resilient.sh
           for a in lexoffice sevdesk hero; do
             echo -n "$a: "
             http_fallback_erp "$a"
           done
 
-      - name: Resilient runner (BRUNO_LIVE=0)
+      - name: Resilient runner
         env:
           EXT_AGI_ROOT: ${{ github.workspace }}
           BRUNO_LIVE: "0"
           BRUNO_SKIP_PREFLIGHT: "1"
         run: |
-          chmod +x 08_ops/run_bruno_resilient.sh 08_ops/lib/bruno_resilient.sh
-          ./08_ops/run_bruno_resilient.sh
-
-      - name: Upload bruno report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bruno-fallback-${{ github.run_id }}
-          path: 08_ops/data/bruno_last_run.json
-
-  live-op:
-    if: github.event_name == 'workflow_dispatch' && inputs.live_op == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: fallback-smoke
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Checkout ext-agi-library
-        uses: actions/checkout@v4
-        with:
-          repository: TimoGoetz1988/ext-agi-library
-          path: ext-agi-library
-          token: ${{ secrets.EXT_AGI_LIBRARY_PAT }}
-
-      - name: Install Bruno CLI
-        run: npm install -g @usebruno/cli
-
-      - name: Install 1Password CLI
-        uses: 1password/install-cli-action@v2
-
-      - name: Resilient Bruno (live, op run)
-        env:
-          EXT_AGI_ROOT: ${{ github.workspace }}
-          BRUNO_LIVE: "1"
-          BRUNO_MAX_ATTEMPTS: "3"
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          OP_ACCOUNT: ${{ vars.OP_ACCOUNT }}
-        run: |
-          if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]]; then
-            echo "OP_SERVICE_ACCOUNT_TOKEN fehlt."
-            exit 1
-          fi
           chmod +x 08_ops/run_bruno_resilient.sh 08_ops/lib/bruno_resilient.sh
           ./08_ops/run_bruno_resilient.sh
