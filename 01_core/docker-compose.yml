@@ -167,6 +167,22 @@ services:
       - "127.0.0.1:8092:8080"
     networks: [internal]
 
+  govdoc-worker:
+    profiles: ["govdoc"]
+    <<: *hardening
+    build:
+      context: ${EXT_AGI_ROOT}/06_automation/govdoc-compliance-engine
+      dockerfile: docker/Dockerfile.worker
+    image: ${GOVDOC_WORKER_IMAGE:-ext-agi/govdoc-worker:0.1.0-scaffold}
+    mem_limit: 256m
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    networks: [internal]
+    depends_on:
+      govdoc-gateway:
+        condition: service_started
+
   presser-worker:
     profiles: ["presser"]
     <<: *hardening
