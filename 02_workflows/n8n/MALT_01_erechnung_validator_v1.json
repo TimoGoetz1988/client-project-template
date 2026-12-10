@@ -24,24 +24,129 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        240,
+        200,
         120
       ]
     },
     {
       "parameters": {
         "path": "malt-01",
-        "httpMethod": "POST"
+        "httpMethod": "POST",
+        "responseMode": "onReceived"
       },
       "id": "wh-01",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        240,
-        220
+        200,
+        240
       ],
       "webhookId": "malt-pkg-01"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "hmac",
+              "name": "hmac_secret",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cfg-01",
+      "name": "Config HMAC",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        420,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst secret = $json.hmac_secret;\nif (!secret) throw new Error('hmac_secret in Set-Node Config setzen (Lab: wie HMAC_SHARED_SECRET)');\nconst ts = Math.floor(Date.now() / 1000).toString();\nconst payload = {\n  invoice_number: 'RE-2026-TEST-01',\n  issue_date: '2026-12-10',\n  currency: 'EUR',\n  profile: 'EN16931',\n  document_type_code: '380',\n  supplier_iban: 'DE89370400440532013000',\n  net_amount: '100.00',\n  tax_amount: '19.00',\n  gross_amount: '119.00',\n  line_items: [{\n    quantity: '1',\n    unit_price_net: '100.00',\n    net_amount: '100.00',\n    tax_amount: '19.00',\n    unit_code: 'C62',\n  }],\n};\nconst raw = JSON.stringify(payload);\nconst sig = crypto.createHmac('sha256', secret).update(`${ts}.${raw}`).digest('hex');\nreturn [{ json: { timestamp: ts, signature: sig, body: raw, manifest: '01_erechnung_validator_quarantaene.json' } }];"
+      },
+      "id": "sign-01",
+      "name": "Sign HMAC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://preflight-guard:8080/validate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-Signature-256",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}"
+      },
+      "id": "pf-01",
+      "name": "POST preflight-guard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "verified",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "VERIFIED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-01",
+      "name": "IF VERIFIED",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        120
+      ]
     },
     {
       "parameters": {
@@ -51,13 +156,24 @@
         "specifyBody": "json",
         "jsonBody": "{\"manifest\": \"01_erechnung_validator_quarantaene.json\", \"input_relpath\": \"sample_input.json\"}"
       },
-      "id": "http-01",
+      "id": "run-01",
       "name": "POST malt-trigger",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         480,
-        120
+        160
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "skip-01",
+      "name": "Guard rejected",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        260
       ]
     }
   ],
@@ -66,7 +182,7 @@
       "main": [
         [
           {
-            "node": "POST malt-trigger",
+            "node": "Config HMAC",
             "type": "main",
             "index": 0
           }
@@ -77,7 +193,58 @@
       "main": [
         [
           {
+            "node": "Config HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config HMAC": {
+      "main": [
+        [
+          {
+            "node": "Sign HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign HMAC": {
+      "main": [
+        [
+          {
+            "node": "POST preflight-guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST preflight-guard": {
+      "main": [
+        [
+          {
+            "node": "IF VERIFIED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF VERIFIED": {
+      "main": [
+        [
+          {
             "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guard rejected",
             "type": "main",
             "index": 0
           }

@@ -59,8 +59,171 @@ def sticky(num: str, title: str, y: int) -> dict:
     }
 
 
+HMAC_SIGN_JS = r"""
+const crypto = require('crypto');
+const secret = $json.hmac_secret;
+if (!secret) throw new Error('hmac_secret in Set-Node Config setzen (Lab: wie HMAC_SHARED_SECRET)');
+const ts = Math.floor(Date.now() / 1000).toString();
+const payload = {
+  invoice_number: 'RE-2026-TEST-01',
+  issue_date: '2026-12-10',
+  currency: 'EUR',
+  profile: 'EN16931',
+  document_type_code: '380',
+  supplier_iban: 'DE89370400440532013000',
+  net_amount: '100.00',
+  tax_amount: '19.00',
+  gross_amount: '119.00',
+  line_items: [{
+    quantity: '1',
+    unit_price_net: '100.00',
+    net_amount: '100.00',
+    tax_amount: '19.00',
+    unit_code: 'C62',
+  }],
+};
+const raw = JSON.stringify(payload);
+const sig = crypto.createHmac('sha256', secret).update(`${ts}.${raw}`).digest('hex');
+return [{ json: { timestamp: ts, signature: sig, body: raw, manifest: '01_erechnung_validator_quarantaene.json' } }];
+""".strip()
+
+
+def wf01_guard_nodes(y: int, manifest: str) -> tuple[list[dict], dict]:
+    nodes = [
+        sticky("01", "E-Rechnung Validator", y),
+        {
+            "parameters": {},
+            "id": "manual-01",
+            "name": "Manuell",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [200, y],
+        },
+        {
+            "parameters": {"path": "malt-01", "httpMethod": "POST", "responseMode": "onReceived"},
+            "id": "wh-01",
+            "name": "Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2,
+            "position": [200, y + 120],
+            "webhookId": "malt-pkg-01",
+        },
+        {
+            "parameters": {
+                "mode": "manual",
+                "duplicateItem": False,
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "hmac",
+                            "name": "hmac_secret",
+                            "value": "",
+                            "type": "string",
+                        },
+                    ],
+                },
+                "options": {},
+            },
+            "id": "cfg-01",
+            "name": "Config HMAC",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [420, y],
+        },
+        {
+            "parameters": {"jsCode": HMAC_SIGN_JS},
+            "id": "sign-01",
+            "name": "Sign HMAC",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [620, y],
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "http://preflight-guard:8080/validate",
+                "sendHeaders": True,
+                "headerParameters": {
+                    "parameters": [
+                        {"name": "Content-Type", "value": "application/json"},
+                        {"name": "X-Timestamp", "value": "={{ $json.timestamp }}"},
+                        {"name": "X-Signature-256", "value": "={{ $json.signature }}"},
+                    ],
+                },
+                "sendBody": True,
+                "contentType": "raw",
+                "rawContentType": "application/json",
+                "body": "={{ $json.body }}",
+            },
+            "id": "pf-01",
+            "name": "POST preflight-guard",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [820, y],
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict"},
+                    "conditions": [
+                        {
+                            "id": "verified",
+                            "leftValue": "={{ $json.status }}",
+                            "rightValue": "VERIFIED",
+                            "operator": {"type": "string", "operation": "equals"},
+                        },
+                    ],
+                    "combinator": "and",
+                },
+            },
+            "id": "if-01",
+            "name": "IF VERIFIED",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2,
+            "position": [1020, y],
+        },
+        http_run_node("run-01", manifest, y + 40),
+        {
+            "parameters": {},
+            "id": "skip-01",
+            "name": "Guard rejected",
+            "type": "n8n-nodes-base.noOp",
+            "typeVersion": 1,
+            "position": [1020, y + 140],
+        },
+    ]
+    connections = {
+        "Manuell": {"main": [[{"node": "Config HMAC", "type": "main", "index": 0}]]},
+        "Webhook": {"main": [[{"node": "Config HMAC", "type": "main", "index": 0}]]},
+        "Config HMAC": {"main": [[{"node": "Sign HMAC", "type": "main", "index": 0}]]},
+        "Sign HMAC": {"main": [[{"node": "POST preflight-guard", "type": "main", "index": 0}]]},
+        "POST preflight-guard": {"main": [[{"node": "IF VERIFIED", "type": "main", "index": 0}]]},
+        "IF VERIFIED": {
+            "main": [
+                [{"node": "POST malt-trigger", "type": "main", "index": 0}],
+                [{"node": "Guard rejected", "type": "main", "index": 0}],
+            ],
+        },
+    }
+    return nodes, connections
+
+
 def build(filename: str, num: str, title: str, manifest: str, with_webhook: bool) -> None:
     y = int(num) * 120
+    if num == "01":
+        nodes, connections = wf01_guard_nodes(y, manifest)
+        doc = {
+            "id": WORKFLOW_IDS[num],
+            "name": f"[MALT] {num} {title}",
+            "nodes": nodes,
+            "connections": connections,
+            "settings": {"executionTimeout": 600},
+            "active": False,
+        }
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / filename).write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        return
+
     nodes = [
         sticky(num, title, y),
         {
