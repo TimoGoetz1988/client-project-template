@@ -1,0 +1,100 @@
+{
+  "id": "mAlt05AuditBrun",
+  "name": "[MALT] 05 Audit Bruno Watcher",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## MALT 05 \u2014 Audit Bruno Watcher\nAufgabe: siehe PAKETE_AUFGABEN.md\nSecrets: op://Malt-Prod-KMU\nRunner: malt-run via malt-trigger",
+        "width": 420,
+        "height": 200
+      },
+      "id": "sticky-05",
+      "name": "Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        520
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-05",
+      "name": "Manuell",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://malt-trigger:8093/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"manifest\": \"05_audit_compliance_bruno_watcher.json\", \"input_relpath\": \"sample_input.json\"}"
+      },
+      "id": "http-05",
+      "name": "POST malt-trigger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "cron-05",
+      "name": "Schedule Weekly",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        680
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Weekly": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionTimeout": 600
+  },
+  "active": false
+}

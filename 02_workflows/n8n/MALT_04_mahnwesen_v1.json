@@ -1,0 +1,97 @@
+{
+  "id": "mAlt04Mahnwesen",
+  "name": "[MALT] 04 Mahnwesen Skonto Guard",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## MALT 04 \u2014 Mahnwesen Skonto Guard\nAufgabe: siehe PAKETE_AUFGABEN.md\nSecrets: op://Malt-Prod-KMU\nRunner: malt-run via malt-trigger",
+        "width": 420,
+        "height": 200
+      },
+      "id": "sticky-04",
+      "name": "Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        400
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-04",
+      "name": "Manuell",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://malt-trigger:8093/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"manifest\": \"04_mahnwesen_skonto_guard.json\", \"input_relpath\": \"sample_input.json\"}"
+      },
+      "id": "http-04",
+      "name": "POST malt-trigger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "cron-04",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        560
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionTimeout": 600
+  },
+  "active": false
+}

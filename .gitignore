@@ -3,6 +3,7 @@
 .env.*
 !.env.tpl
 !.env.lab.tpl
+!.env.erp.tpl
 **/.n8n/
 **/node_modules/
 .venv/

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mandant-environment.schema.json",
+  "title": "Mandanten-Template: erlaubte op://-Variablen",
+  "type": "object",
+  "$defs": {
+    "opRef": {
+      "type": "string",
+      "pattern": "^op://Malt-Prod-KMU/[^/\\s]+/[^/\\s]+$"
+    },
+    "plain": { "type": "string", "minLength": 1 }
+  },
+  "properties": {
+    "EXT_AGI_ROOT": { "type": "string" },
+    "WEBHOOK_URL": { "type": "string" },
+    "POSTGRES_USER": { "type": "string" },
+    "POSTGRES_DB": { "type": "string" },
+    "HMAC_SHARED_SECRET": { "$ref": "#/$defs/opRef" },
+    "N8N_ENCRYPTION_KEY": { "$ref": "#/$defs/opRef" },
+    "POSTGRES_PASSWORD": { "$ref": "#/$defs/opRef" },
+    "CF_TUNNEL_ID": { "$ref": "#/$defs/opRef" },
+    "QUARANTINE_ALERT_WEBHOOK": { "$ref": "#/$defs/opRef" },
+    "MALT_TENANT_ID": { "$ref": "#/$defs/plain" },
+    "LEXWARE_API_TOKEN": { "$ref": "#/$defs/opRef" },
+    "LEXWARE_WEBHOOK_SECRET": { "$ref": "#/$defs/opRef" },
+    "SEVDESK_API_TOKEN": { "$ref": "#/$defs/opRef" },
+    "HERO_API_TOKEN": { "$ref": "#/$defs/opRef" },
+    "PDS_SHK_API_TOKEN": { "$ref": "#/$defs/opRef" },
+    "ORDERBIRD_API_TOKEN": { "$ref": "#/$defs/opRef" }
+  },
+  "additionalProperties": false
+}

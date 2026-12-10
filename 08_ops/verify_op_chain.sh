@@ -40,3 +40,16 @@ if resolve_tpl "$ENV_TPL" "Pilot-Template"; then
 else
   echo "HINWEIS: Malt-Prod-KMU noch nicht im Account — Pilot nutzt .env.tpl nach Vault-Anlage."
 fi
+
+ERP_TPL="$ROOT/01_core/.env.erp.tpl"
+if [[ -f "$ERP_TPL" ]]; then
+  echo "=== op run: Pilot .env.tpl + .env.erp.tpl ==="
+  op run --env-file="$ENV_TPL" --env-file="$ERP_TPL" -- bash -c '
+    ok=1
+    for v in LEXWARE_API_TOKEN HERO_API_TOKEN SEVDESK_API_TOKEN; do
+      [[ -n "${!v:-}" ]] || { echo "FEHLT: $v"; ok=0; }
+    done
+    [[ $ok -eq 1 ]] && echo "ERP-op-run: OK"
+    exit $((1 - ok))
+  ' || true
+fi

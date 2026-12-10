@@ -1,0 +1,92 @@
+{
+  "id": "mAlt01ErechnungV",
+  "name": "[MALT] 01 E-Rechnung Validator",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## MALT 01 \u2014 E-Rechnung Validator\nAufgabe: siehe PAKETE_AUFGABEN.md\nSecrets: op://Malt-Prod-KMU\nRunner: malt-run via malt-trigger",
+        "width": 420,
+        "height": 200
+      },
+      "id": "sticky-01",
+      "name": "Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-01",
+      "name": "Manuell",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "path": "malt-01",
+        "httpMethod": "POST"
+      },
+      "id": "wh-01",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        220
+      ],
+      "webhookId": "malt-pkg-01"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://malt-trigger:8093/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"manifest\": \"01_erechnung_validator_quarantaene.json\", \"input_relpath\": \"sample_input.json\"}"
+      },
+      "id": "http-01",
+      "name": "POST malt-trigger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionTimeout": 600
+  },
+  "active": false
+}

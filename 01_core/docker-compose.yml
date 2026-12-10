@@ -82,6 +82,55 @@ services:
     mem_limit: 512m
     networks: [internal, edge]
 
+  workflow-runner:
+    profiles: ["finance"]
+    <<: *hardening
+    image: ${MALT_RUNNER_IMAGE:-ext-agi/malt-workflow-runner:0.1.0}
+    build:
+      context: ${EXT_AGI_ROOT}/06_automation/malt-workflows-boilerplate
+      dockerfile: Dockerfile
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 128
+    networks: [internal]
+    volumes:
+      - ${MALT_REPO_ROOT:-${EXT_AGI_ROOT}/06_automation/malt-workflows-boilerplate}/configs:/app/configs:ro
+      - ${MANDANT_DATA_ROOT:-${MANDANT_HOST_ROOT:-${EXT_AGI_ROOT}/06_automation/client-project-template}/04_data/malt-runner}/audit:/app/var/audit
+      - ${MANDANT_DATA_ROOT:-${MANDANT_HOST_ROOT:-${EXT_AGI_ROOT}/06_automation/client-project-template}/04_data/malt-runner}/quarantine:/app/var/quarantine
+      - ${MANDANT_DATA_ROOT:-${MANDANT_HOST_ROOT:-${EXT_AGI_ROOT}/06_automation/client-project-template}/04_data/malt-runner}/drafts:/app/var/drafts
+      - ${MANDANT_DATA_ROOT:-${MANDANT_HOST_ROOT:-${EXT_AGI_ROOT}/06_automation/client-project-template}/04_data/malt-runner}/state:/app/var/state
+    working_dir: /app
+    entrypoint: ["malt-run"]
+
+  malt-trigger:
+    profiles: ["finance"]
+    <<: *hardening
+    build:
+      context: ../03_app/malt_trigger
+      dockerfile: Dockerfile
+    image: ${MALT_TRIGGER_IMAGE:-ext-agi/malt-trigger:0.1.0}
+    mem_limit: 192m
+    cap_drop: [ALL]
+    environment:
+      MANDANT_ROOT: /mandant
+      MANDANT_HOST_ROOT: ${MANDANT_HOST_ROOT:-${EXT_AGI_ROOT}/06_automation/client-project-template}
+      MALT_SKIP_OP: "1"
+      EXT_AGI_ROOT: ${EXT_AGI_ROOT}
+      MALT_REPO_ROOT: ${MALT_REPO_ROOT:-${EXT_AGI_ROOT}/06_automation/malt-workflows-boilerplate}
+      HMAC_SHARED_SECRET: ${HMAC_SHARED_SECRET:-}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-}
+    volumes:
+      - ..:/mandant:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../04_data/malt-runner:/mandant/04_data/malt-runner
+    ports:
+      - "127.0.0.1:8093:8093"
+    networks: [internal]
+
   gotenberg:
     profiles: ["finance"]
     <<: *hardening

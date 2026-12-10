@@ -1,0 +1,97 @@
+{
+  "id": "mAlt03FreigabeA",
+  "name": "[MALT] 03 Rechnungs-Freigabe Abgleich",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## MALT 03 \u2014 Rechnungs-Freigabe Abgleich\nAufgabe: siehe PAKETE_AUFGABEN.md\nSecrets: op://Malt-Prod-KMU\nRunner: malt-run via malt-trigger",
+        "width": 420,
+        "height": 200
+      },
+      "id": "sticky-03",
+      "name": "Sticky",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        80,
+        280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-03",
+      "name": "Manuell",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://malt-trigger:8093/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"manifest\": \"03_rechnungs_freigabe_abgleich.json\", \"input_relpath\": \"sample_input.json\"}"
+      },
+      "id": "http-03",
+      "name": "POST malt-trigger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "cron-03",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "Manuell": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "POST malt-trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionTimeout": 600
+  },
+  "active": false
+}
