@@ -4,10 +4,12 @@
 
 Mandanten-Template (Repo B).
 
-## CI
+## CI (lokal, ohne Actions)
 
-| Kanal | Befehl / Datei |
-|-------|----------------|
-| **Lokal (Proof)** | `08_ops/ci/run_bruno_resilience_local.sh` |
-| **GitHub** | `.github/workflows/bruno-resilience.yml` — derzeit `startup_failure` (Konto/Billing, siehe EXT_AGI `08_ops/reports/2026-12-10_github_actions_startup_failure.md`) |
-| **Diagnose** | `.github/workflows/hello-smoke.yml` (gleicher Fehler = kein YAML-Problem) |
+| Schritt | Befehl |
+|---------|--------|
+| **Proof dieses Repos** | `./08_ops/ci/run_bruno_resilience_local.sh` |
+| **Alle Showcase-Repos** | `/Volumes/EXT_AGI/08_ops/ci/run_malt_showcase_local.sh` |
+| **Policy** | `/Volumes/EXT_AGI/08_ops/LOCAL_CI.md` |
+
+GitHub Actions wurden entfernt (kein Kontingent). `.github/LOCAL_CI.md` ist der Einstieg im Repo.
