@@ -1,0 +1,145 @@
+name: ext-agi-mandant
+
+# Mandanten-Lab auf EXT_AGI: EXT_AGI_ROOT=/Volumes/EXT_AGI setzen.
+# Start: op run --env-file=01_core/.env.tpl -- docker compose --profile core up -d
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  cloudflared:
+    profiles: ["core"]
+    <<: *hardening
+    image: cloudflare/cloudflared:2026.10.3
+    command:
+      - tunnel
+      - --config
+      - /etc/cloudflared/config.yml
+      - run
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+    mem_limit: 128m
+    networks: [edge]
+
+  preflight-guard:
+    profiles: ["core"]
+    <<: *hardening
+    build:
+      context: ${EXT_AGI_ROOT}/06_automation/preflight-guard
+      dockerfile: Dockerfile
+    image: ${PREFLIGHT_GUARD_IMAGE:-ext-agi/preflight-guard:0.1.0}
+    environment:
+      HMAC_SHARED_SECRET: ${HMAC_SHARED_SECRET:?}
+      GUARD_POLICY_DIR: /app/policies
+    mem_limit: 128m
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    networks: [internal, edge]
+    volumes:
+      - ${EXT_AGI_ROOT}/06_automation/preflight-guard/policies:/app/policies:ro
+    ports:
+      - "127.0.0.1:8088:8080"
+
+  postgres:
+    profiles: ["core"]
+    <<: *hardening
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-n8n}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-n8n}
+    volumes:
+      - mandant_pg:/var/lib/postgresql/data
+    mem_limit: 256m
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  n8n:
+    profiles: ["core"]
+    <<: *hardening
+    image: n8nio/n8n:2.39.10
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-n8n}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:-n8n}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?}
+      WEBHOOK_URL: ${WEBHOOK_URL:-https://hooks.kunde.de/}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      NODE_OPTIONS: "--max-old-space-size=384"
+    volumes:
+      - mandant_n8n:/home/node/.n8n
+      - ../02_workflows:/import/workflows:ro
+    mem_limit: 512m
+    networks: [internal, edge]
+
+  gotenberg:
+    profiles: ["finance"]
+    <<: *hardening
+    image: gotenberg/gotenberg:8
+    mem_limit: 256m
+    networks: [sandbox_isolated]
+
+  verapdf:
+    profiles: ["finance"]
+    <<: *hardening
+    image: verapdf/rest:latest
+    environment:
+      JAVA_OPTS: "-Xmx128M"
+    mem_limit: 256m
+    networks: [sandbox_isolated]
+
+  qdrant:
+    profiles: ["rag"]
+    <<: *hardening
+    image: qdrant/qdrant:v1.13.4
+    mem_limit: 256m
+    networks: [internal]
+
+  govdoc-gateway:
+    profiles: ["govdoc"]
+    <<: *hardening
+    build:
+      context: ${EXT_AGI_ROOT}/06_automation/govdoc-compliance-engine
+      dockerfile: docker/Dockerfile.gateway
+    image: ${GOVDOC_GATEWAY_IMAGE:-ext-agi/govdoc-gateway:0.1.0}
+    mem_limit: 192m
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:8092:8080"
+    networks: [internal]
+
+  presser-worker:
+    profiles: ["presser"]
+    <<: *hardening
+    image: python:3.12-slim-bookworm
+    command: ["sleep", "infinity"]
+    mem_limit: 384m
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PRESSER_DDL: /ddl/001_dlq_and_audit.sql
+    volumes:
+      - ${EXT_AGI_ROOT}/06_automation/universal-schema-presser/schemas/ddl:/ddl:ro
+    networks: [internal]
+
+networks:
+  internal:
+    driver: bridge
+  edge:
+    driver: bridge
+  sandbox_isolated:
+    internal: true
+
+volumes:
+  mandant_pg:
+  mandant_n8n:

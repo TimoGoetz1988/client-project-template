@@ -1,0 +1,16 @@
+# Named tunnel — Token/Credentials via 1Password, nicht in Git.
+# Catch-all 404 Pflicht am Ende.
+
+tunnel: ${CF_TUNNEL_ID}
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  - hostname: hooks.kunde.de
+    path: /validate
+    service: http://preflight-guard:8080
+  - hostname: hooks.kunde.de
+    path: /webhooks/*
+    service: http://n8n:5678
+  - hostname: hitl.kunde.de
+    service: http://n8n:5678
+  - service: http_status:404

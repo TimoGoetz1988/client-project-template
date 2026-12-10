@@ -1,0 +1,15 @@
+04_data/
+.env
+.env.*
+!.env.tpl
+!.env.lab.tpl
+**/.n8n/
+**/node_modules/
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+.DS_Store
+# Lokale Tunnel-Credentials (nur op:// in .env.tpl)
+01_core/cloudflared/*.json
+01_core/cloudflared/cert.pem

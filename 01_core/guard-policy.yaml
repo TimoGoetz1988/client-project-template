@@ -1,0 +1,6 @@
+forbidden_profiles:
+  - MINIMUM
+  - "BASIC WL"
+iban_whitelist: []
+allowed_vat_rates: ["19.00", "7.00", "0.00"]
+hitl_threshold_eur: "0.00"

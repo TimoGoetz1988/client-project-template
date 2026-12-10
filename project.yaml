@@ -1,0 +1,17 @@
+mandant_id: PILOT-000
+paket_stufe: "01"
+module:
+  - core
+  - finance
+hitl_threshold_eur: "0.00"
+alerts:
+  quarantine_webhook_env: QUARANTINE_ALERT_WEBHOOK
+  fallback_log: 04_data/quarantine/alert.log
+  ntfy_enabled: false
+adapters: []
+paths:
+  ext_agi_root: /Volumes/EXT_AGI
+  preflight_guard_build: /Volumes/EXT_AGI/06_automation/preflight-guard
+  bruno_reference: /Volumes/EXT_AGI/ext-agi-library/tools/bruno
+  workflow_boilerplate: /Volumes/EXT_AGI/06_automation/malt-workflows-boilerplate
+  malt_finance_data: /Volumes/EXT_AGI/08_ops/data/malt-finance

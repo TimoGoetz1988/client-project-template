@@ -1,0 +1,54 @@
+meta {
+  name: Valid invoice preflight
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{BASE_URL}}/validate
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Timestamp: {{timestamp}}
+  X-Signature-256: {{signature}}
+}
+
+script:pre-request {
+  const CryptoJS = require('crypto-js');
+  const ts = Math.floor(Date.now() / 1000).toString();
+  const secret = bru.getEnvVar('HMAC_SECRET');
+  if (!secret) throw new Error('HMAC_SECRET fehlt — op run + run_bruno_ci.sh');
+  const payload = {
+    invoice_number: 'RE-2026-TEST-01',
+    issue_date: '2026-12-10',
+    currency: 'EUR',
+    profile: 'EN16931',
+    document_type_code: '380',
+    supplier_iban: 'DE89370400440532013000',
+    net_amount: '100.00',
+    tax_amount: '19.00',
+    gross_amount: '119.00',
+    line_items: [{
+      quantity: '1',
+      unit_price_net: '100.00',
+      net_amount: '100.00',
+      tax_amount: '19.00',
+      unit_code: 'C62',
+    }],
+  };
+  const raw = JSON.stringify(payload);
+  const sig = CryptoJS.HmacSHA256(ts + '.' + raw, secret).toString(CryptoJS.enc.Hex);
+  bru.setVar('timestamp', ts);
+  bru.setVar('signature', sig);
+  req.setBody(raw, { contentType: 'application/json' });
+}
+
+tests {
+  test("status VERIFIED", function() {
+    expect(res.status).to.be.oneOf([200]);
+    expect(res.body.status).to.equal("VERIFIED");
+  });
+}
