@@ -22,6 +22,7 @@
     "QUARANTINE_ALERT_WEBHOOK": { "$ref": "#/$defs/opRef" },
     "MALT_TENANT_ID": { "$ref": "#/$defs/plain" },
     "LEXWARE_API_TOKEN": { "$ref": "#/$defs/opRef" },
+    "LEXOFFICE_API_TOKEN": { "$ref": "#/$defs/opRef" },
     "LEXWARE_WEBHOOK_SECRET": { "$ref": "#/$defs/opRef" },
     "SEVDESK_API_TOKEN": { "$ref": "#/$defs/opRef" },
     "HERO_API_TOKEN": { "$ref": "#/$defs/opRef" },

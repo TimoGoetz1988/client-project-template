@@ -3,6 +3,7 @@
 .env.*
 !.env.tpl
 !.env.lab.tpl
+08_ops/data/bruno_last_run.json
 !.env.erp.tpl
 **/.n8n/
 **/node_modules/
