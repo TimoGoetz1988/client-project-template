@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       live_op:
-        description: "1Password-Lauf (braucht OP_SERVICE_ACCOUNT_TOKEN + Library-Checkout)"
+        description: "1Password-Lauf (Self-Hosted / OP_SERVICE_ACCOUNT_TOKEN)"
         type: boolean
         default: false
 
@@ -27,15 +27,10 @@ jobs:
   fallback-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-
-      - name: Checkout ext-agi-library (Bruno-Collections)
-        uses: actions/checkout@v4
-        with:
-          repository: TimoGoetz1988/ext-agi-library
-          path: ext-agi-library
-          token: ${{ secrets.EXT_AGI_LIBRARY_PAT || github.token }}
 
       - name: n8n-Export sanity (nodes + id)
         run: |
@@ -54,7 +49,16 @@ jobs:
           print("n8n exports OK:", len(glob.glob("02_workflows/n8n/*.json")))
           PY
 
-      - name: HTTP-Fallback ERP (ohne Secrets)
+      - name: ERP HTTP fallback (ohne Bruno/op)
+        run: |
+          # shellcheck source=lib/bruno_resilient.sh
+          source 08_ops/lib/bruno_resilient.sh
+          for a in lexoffice sevdesk hero; do
+            echo -n "$a: "
+            http_fallback_erp "$a"
+          done
+
+      - name: Resilient runner (BRUNO_LIVE=0)
         env:
           EXT_AGI_ROOT: ${{ github.workspace }}
           BRUNO_LIVE: "0"
@@ -71,18 +75,19 @@ jobs:
           path: 08_ops/data/bruno_last_run.json
 
   live-op:
-    if: github.event_name == 'workflow_dispatch' && inputs.live_op
+    if: github.event_name == 'workflow_dispatch' && inputs.live_op == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: fallback-smoke
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/checkout@v4
+      - name: Checkout ext-agi-library
+        uses: actions/checkout@v4
         with:
           repository: TimoGoetz1988/ext-agi-library
           path: ext-agi-library
-          token: ${{ secrets.EXT_AGI_LIBRARY_PAT || github.token }}
+          token: ${{ secrets.EXT_AGI_LIBRARY_PAT }}
 
       - name: Install Bruno CLI
         run: npm install -g @usebruno/cli
@@ -99,9 +104,8 @@ jobs:
           OP_ACCOUNT: ${{ vars.OP_ACCOUNT }}
         run: |
           if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]]; then
-            echo "OP_SERVICE_ACCOUNT_TOKEN fehlt — Repo-Secret setzen oder Self-Hosted-Runner mit op App."
+            echo "OP_SERVICE_ACCOUNT_TOKEN fehlt."
             exit 1
           fi
-          export OP_SERVICE_ACCOUNT_TOKEN
           chmod +x 08_ops/run_bruno_resilient.sh 08_ops/lib/bruno_resilient.sh
           ./08_ops/run_bruno_resilient.sh
