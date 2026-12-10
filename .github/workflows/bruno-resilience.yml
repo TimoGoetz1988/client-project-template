@@ -35,7 +35,7 @@ jobs:
         with:
           repository: TimoGoetz1988/ext-agi-library
           path: ext-agi-library
-          token: ${{ secrets.EXT_AGI_LIBRARY_PAT || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.EXT_AGI_LIBRARY_PAT || github.token }}
 
       - name: n8n-Export sanity (nodes + id)
         run: |
@@ -82,7 +82,7 @@ jobs:
         with:
           repository: TimoGoetz1988/ext-agi-library
           path: ext-agi-library
-          token: ${{ secrets.EXT_AGI_LIBRARY_PAT || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.EXT_AGI_LIBRARY_PAT || github.token }}
 
       - name: Install Bruno CLI
         run: npm install -g @usebruno/cli
