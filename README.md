@@ -44,12 +44,26 @@ flowchart LR
 | [malt-kmu-workflows](https://github.com/TimoGoetz1988/malt-kmu-workflows) | n8n-JSON-Pakete |
 | [ext-agi-library](https://github.com/TimoGoetz1988/ext-agi-library) (private) | Bruno & Tooling-Spiegel |
 
+## Schnellstart
+
+```bash
+git clone https://github.com/TimoGoetz1988/client-project-template.git
+cd client-project-template
+# Secrets: 01_core/.env.tpl + op run (siehe 07_docs/)
+./08_ops/ci/run_bruno_resilience_local.sh
+```
+
+Mandanten-Lab (optional): `08_ops/run_malt_package.sh` — siehe `07_docs/` und `PAKETE_AUFGABEN.md`.
+
 ## Qualitätssicherung (ohne GitHub Actions)
 
 ```bash
 ./08_ops/ci/run_bruno_resilience_local.sh
+/Volumes/EXT_AGI/08_ops/ci/github_lint_and_check.sh --repo client-project-template
 ```
 
 Gesamt-Showcase: `/Volumes/EXT_AGI/08_ops/ci/run_malt_showcase_local.sh`
 
-Lizenz: projektspezifisch — Demo-Artefakte ohne Kundendaten.
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE). Demo-Artefakte ohne Kundendaten.

@@ -9,9 +9,10 @@ cd /Volumes/EXT_AGI/06_automation/client-project-template
 ./08_ops/ci/run_bruno_resilience_local.sh
 ```
 
-**Sammellauf aller Showcase-Repos:**
+**Lint + Sammellauf:**
 
 ```bash
+/Volumes/EXT_AGI/08_ops/ci/github_lint_and_check.sh --repo client-project-template
 /Volumes/EXT_AGI/08_ops/ci/run_malt_showcase_local.sh
 ```
 
